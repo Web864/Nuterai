@@ -447,32 +447,30 @@ function PlanCard({
   return (
     <Card className="rounded-3xl border-border/60 shadow-soft">
       <CardHeader className="pb-3">
-        {/* Mobile: actions sit in their own row above the plan details; sm+: beside them. */}
+        {/* Mobile: status/actions row above the plan details; sm+: beside them, top-right. */}
         <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <CardTitle className="font-display text-lg">{plan.name}</CardTitle>
-              {isActive && (
-                <Badge className="rounded-full bg-accent text-accent-foreground">
-                  <Star className="mr-1 h-3 w-3" /> Active
-                </Badge>
-              )}
-              {plan.source === "ai" && (
-                <Badge variant="secondary" className="rounded-full">
-                  <Sparkles className="mr-1 h-3 w-3" /> AI
-                </Badge>
-              )}
-            </div>
+            <CardTitle className="font-display text-lg">{plan.name}</CardTitle>
             {plan.goal && <p className="mt-1 text-sm text-muted-foreground">{plan.goal}</p>}
             <p className="mt-1 text-xs text-muted-foreground">
               {plan.difficulty} · {plan.days_per_week}×/week · {plan.duration_weeks} weeks
             </p>
           </div>
-          <div className="order-first flex items-center justify-between gap-2 sm:order-none sm:justify-end">
-            {!isActive && (
+          <div className="order-first flex items-center gap-2 sm:order-none sm:justify-end">
+            {/* Status, source and delete share one group: top row on mobile, top-right on sm+. */}
+            {isActive ? (
+              <Badge className="rounded-full bg-accent text-accent-foreground">
+                <Star className="mr-1 h-3 w-3" /> Active
+              </Badge>
+            ) : (
               <Button size="sm" variant="outline" className="rounded-full" onClick={onActivate}>
                 <Check className="mr-1 h-4 w-4" /> Set active
               </Button>
+            )}
+            {plan.source === "ai" && (
+              <Badge variant="secondary" className="rounded-full">
+                <Sparkles className="mr-1 h-3 w-3" /> AI
+              </Badge>
             )}
             <Button
               size="sm"
