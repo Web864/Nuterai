@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { z } from "zod";
 import {
   ArrowLeft,
   Check,
@@ -66,7 +67,13 @@ import { disableWorkoutPlanReminders } from "@/features/reminders/queries";
 import { describeAiActionError } from "@/lib/utils";
 import { ExerciseDetailDialog } from "@/features/workout/ExerciseDetailDialog";
 
+// Optional ?tab= lets the sidebar's Workout submenu open Plans, Log or History directly.
+const searchSchema = z.object({
+  tab: z.enum(["plans", "log", "history"]).optional(),
+});
+
 export const Route = createFileRoute("/_authenticated/workout")({
+  validateSearch: searchSchema,
   head: () => ({
     meta: [{ title: "Workouts — NutriAI" }, { name: "robots", content: "noindex" }],
   }),
@@ -76,6 +83,7 @@ export const Route = createFileRoute("/_authenticated/workout")({
 function WorkoutPage() {
   const { userId } = AuthedRoute.useRouteContext();
   const navigate = useNavigate();
+  const { tab = "plans" } = Route.useSearch();
   const goals = useQuery(goalsQueryOptions(userId));
   const plans = useQuery(plansQueryOptions(userId));
   const sessions = useQuery(sessionsQueryOptions(userId));
@@ -114,7 +122,17 @@ function WorkoutPage() {
           </p>
         </header>
 
-        <Tabs defaultValue="plans" className="w-full">
+        <Tabs
+          value={tab}
+          onValueChange={(v) =>
+            navigate({
+              to: "/workout",
+              search: { tab: v as "plans" | "log" | "history" },
+              replace: true,
+            })
+          }
+          className="w-full"
+        >
           <TabsList className="grid w-full min-w-0 grid-cols-3 rounded-full">
             <TabsTrigger value="plans" className="rounded-full">
               <Dumbbell className="mr-2 h-4 w-4" /> Plans

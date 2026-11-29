@@ -4,11 +4,14 @@ import {
   Camera,
   ChevronRight,
   CirclePlus,
+  ClipboardList,
   Droplets,
   Dumbbell,
+  History,
   House,
   Leaf,
   MessageCircle,
+  PenLine,
   UserRound,
   Utensils,
   type LucideProps,
@@ -42,6 +45,13 @@ type SheetAction = {
 
 const ADD_PATHS = ["/log", "/scan"];
 
+// The Workout page's three existing tabs, shown as the sidebar's Workout submenu.
+const WORKOUT_LINKS = [
+  { tab: "plans", label: "Plans", icon: ClipboardList },
+  { tab: "log", label: "Log", icon: PenLine },
+  { tab: "history", label: "History", icon: History },
+] as const;
+
 function matches(pathname: string, prefixes: string[]) {
   return prefixes.some((p) =>
     p.endsWith("/") ? pathname.startsWith(p) : pathname === p || pathname.startsWith(`${p}/`),
@@ -52,9 +62,10 @@ export function AppNav() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const hash = useRouterState({ select: (s) => s.location.hash });
   const navigate = useNavigate();
-  const logTab = useRouterState({
+  const searchTab = useRouterState({
     select: (s) => (s.location.search as { tab?: string }).tab,
   });
+  const logTab = searchTab;
   const [addOpen, setAddOpen] = useState(false);
   useKeyboardOpen();
 
@@ -72,6 +83,12 @@ export function AppNav() {
     if (onProfile) setProfileOpen(true);
   }, [onProfile]);
 
+  const onWorkout = matches(pathname, ["/workout"]);
+  const [workoutMenuOpen, setWorkoutMenuOpen] = useState(onWorkout);
+  useEffect(() => {
+    if (onWorkout) setWorkoutMenuOpen(true);
+  }, [onWorkout]);
+
   // Onboarding is a focused, full-screen wizard; keep it free of app navigation.
   if (pathname.startsWith("/onboarding")) return null;
 
@@ -82,7 +99,8 @@ export function AppNav() {
     water: pathname === "/log" && logTab === "water",
     scan: matches(pathname, ["/scan"]),
   };
-  const workoutActive = matches(pathname, ["/workout"]);
+  const workoutActive = onWorkout;
+  const workoutTab = searchTab === "log" || searchTab === "history" ? searchTab : "plans";
   const coachActive = matches(pathname, ["/coach"]);
 
   const addActions: SheetAction[] = [
@@ -194,7 +212,44 @@ export function AppNav() {
               </li>
             </ul>
           </div>
-          <SideLink to="/workout" label="Workout" icon={Dumbbell} active={workoutActive} />
+          <button
+            type="button"
+            aria-expanded={workoutMenuOpen}
+            aria-controls="app-sidebar-workout-menu"
+            className={cn("app-sidebar-item", workoutActive && "is-active")}
+            onClick={() => setWorkoutMenuOpen((v) => !v)}
+          >
+            <Dumbbell className="h-5 w-5 shrink-0" strokeWidth={1.9} aria-hidden="true" />
+            <span className="flex-1">Workout</span>
+            <ChevronRight
+              className={cn("app-sidebar-chevron h-4 w-4 shrink-0", workoutMenuOpen && "is-open")}
+              aria-hidden="true"
+            />
+          </button>
+          <div
+            id="app-sidebar-workout-menu"
+            className={cn("app-sidebar-submenu", workoutMenuOpen && "is-open")}
+            inert={!workoutMenuOpen}
+          >
+            <ul className="app-sidebar-submenu-inner">
+              {WORKOUT_LINKS.map(({ tab, label, icon: ItemIcon }) => {
+                const active = onWorkout && workoutTab === tab;
+                return (
+                  <li key={tab}>
+                    <Link
+                      to="/workout"
+                      search={{ tab }}
+                      aria-current={active ? "page" : undefined}
+                      className={cn("app-sidebar-subitem", active && "is-active")}
+                    >
+                      <ItemIcon className="h-4 w-4 shrink-0" strokeWidth={1.9} aria-hidden />
+                      <span>{label}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
           <SideLink to="/coach" label="Coach" icon={MessageCircle} active={coachActive} />
 
           <button
