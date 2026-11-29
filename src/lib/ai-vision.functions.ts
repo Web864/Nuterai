@@ -290,13 +290,18 @@ export const lookupBarcode = createServerFn({ method: "POST" })
     const n = p.nutriments ?? {};
     const servingQty = num(p.serving_quantity) || 100;
     const perServing = p.serving_size && n["energy-kcal_serving"] != null;
-    const cal = perServing ? num(n["energy-kcal_serving"]) : num(n["energy-kcal_100g"]);
-    const protein = perServing ? num(n["proteins_serving"]) : num(n["proteins_100g"]);
-    const carbs = perServing ? num(n["carbohydrates_serving"]) : num(n["carbohydrates_100g"]);
-    const fat = perServing ? num(n["fat_serving"]) : num(n["fat_100g"]);
-    const fiber = perServing ? num(n["fiber_serving"]) : num(n["fiber_100g"]);
-    const sugar = perServing ? numOrNull(n["sugars_serving"]) : numOrNull(n["sugars_100g"]);
-    const sodium = perServing ? numOrNull(n["sodium_serving"]) : numOrNull(n["sodium_100g"]);
+    // Per-100g values are scaled to the stated gram serving so the numbers match
+    // the "Per N g" label shown to the user.
+    const k = perServing ? 1 : servingQty / 100;
+    const cal = (perServing ? num(n["energy-kcal_serving"]) : num(n["energy-kcal_100g"])) * k;
+    const protein = (perServing ? num(n["proteins_serving"]) : num(n["proteins_100g"])) * k;
+    const carbs = (perServing ? num(n["carbohydrates_serving"]) : num(n["carbohydrates_100g"])) * k;
+    const fat = (perServing ? num(n["fat_serving"]) : num(n["fat_100g"])) * k;
+    const fiber = (perServing ? num(n["fiber_serving"]) : num(n["fiber_100g"])) * k;
+    const sugarRaw = perServing ? numOrNull(n["sugars_serving"]) : numOrNull(n["sugars_100g"]);
+    const sugar = sugarRaw != null ? sugarRaw * k : null;
+    const sodiumRaw = perServing ? numOrNull(n["sodium_serving"]) : numOrNull(n["sodium_100g"]);
+    const sodium = sodiumRaw != null ? sodiumRaw * k : null;
 
     return {
       barcode: data.barcode,
@@ -377,24 +382,20 @@ export const searchFood = createServerFn({ method: "POST" })
         const n = p.nutriments ?? {};
         const perServing = n["energy-kcal_serving"] != null;
         const servingQty = num(p.serving_quantity) || 100;
+        // Per-100g values are scaled to the gram serving shown as "Per N g".
+        const k = perServing ? 1 : servingQty / 100;
+        const v = (serving: string, per100: string) =>
+          (perServing ? num(n[serving]) : num(n[per100])) * k;
         return {
           barcode: p.code ?? null,
           name: (p.product_name ?? "").trim(),
           brand: p.brands?.split(",")[0]?.trim() || null,
           image_url: p.image_front_small_url ?? null,
-          calories_kcal: Math.round(
-            perServing ? num(n["energy-kcal_serving"]) : num(n["energy-kcal_100g"]),
-          ),
-          protein_g:
-            Math.round((perServing ? num(n["proteins_serving"]) : num(n["proteins_100g"])) * 10) /
-            10,
-          carbs_g:
-            Math.round(
-              (perServing ? num(n["carbohydrates_serving"]) : num(n["carbohydrates_100g"])) * 10,
-            ) / 10,
-          fat_g: Math.round((perServing ? num(n["fat_serving"]) : num(n["fat_100g"])) * 10) / 10,
-          fiber_g:
-            Math.round((perServing ? num(n["fiber_serving"]) : num(n["fiber_100g"])) * 10) / 10,
+          calories_kcal: Math.round(v("energy-kcal_serving", "energy-kcal_100g")),
+          protein_g: Math.round(v("proteins_serving", "proteins_100g") * 10) / 10,
+          carbs_g: Math.round(v("carbohydrates_serving", "carbohydrates_100g") * 10) / 10,
+          fat_g: Math.round(v("fat_serving", "fat_100g") * 10) / 10,
+          fiber_g: Math.round(v("fiber_serving", "fiber_100g") * 10) / 10,
           serving_qty: perServing ? 1 : servingQty,
           serving_unit: perServing ? "serving" : "g",
         };

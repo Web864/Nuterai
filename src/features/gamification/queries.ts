@@ -181,8 +181,11 @@ export const leaderboardQueryOptions = (
 
 /** Ensure a stats row exists for the user (idempotent). */
 export async function ensureStats(userId: string): Promise<void> {
-  const { error } = await supabase.from("user_stats").insert({ user_id: userId });
-  // 23505 = already exists, which is the expected happy path after the first call.
+  // ignoreDuplicates (ON CONFLICT DO NOTHING) avoids a 409 in the browser console
+  // and network log on every page load once the row already exists.
+  const { error } = await supabase
+    .from("user_stats")
+    .upsert({ user_id: userId }, { onConflict: "user_id", ignoreDuplicates: true });
   if (error && error.code !== "23505") throw error;
 }
 
