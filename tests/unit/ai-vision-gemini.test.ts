@@ -66,34 +66,54 @@ describe("analyzeMealPhotoWithGemini", () => {
     expect(url).not.toContain("longcat");
     expect(init.headers).toEqual(expect.objectContaining({ "x-goog-api-key": "test-key" }));
     expect(options).toEqual(
-      expect.objectContaining({ timeoutMs: 28_000, label: "ai.meal_photo.gemini" }),
+      expect.objectContaining({ timeoutMs: 20_000, label: "ai.meal_photo.gemini" }),
     );
   });
 
-  it.each([401, 403, 429, 500, 502, 503])(
-    "returns a controlled error for Gemini HTTP %i",
+  it.each([400, 401, 403])("does not try another model after Gemini HTTP %i", async (status) => {
+    requestMock.mockResolvedValue(geminiResponse({ error: { code: status } }, status));
+
+    await expect(analyze()).rejects.toThrow(ERROR_MESSAGE);
+    expect(requestMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([404, 429, 500, 502, 503])(
+    "returns a controlled error when both models answer HTTP %i",
     async (status) => {
-      requestMock.mockResolvedValue(geminiResponse({ error: { code: status } }, status));
+      requestMock.mockImplementation(async () =>
+        geminiResponse({ error: { code: status } }, status),
+      );
 
       await expect(analyze()).rejects.toThrow(ERROR_MESSAGE);
-      expect(requestMock).toHaveBeenCalledTimes(1);
+      expect(requestMock).toHaveBeenCalledTimes(2);
     },
   );
 
+  it("uses the second model when the first is overloaded", async () => {
+    requestMock.mockResolvedValueOnce(geminiResponse({ error: { code: 503 } }, 503));
+    requestMock.mockResolvedValueOnce(geminiResponse(validPayload()));
+
+    await expect(analyze()).resolves.toMatchObject({ model: "gemini-3.1-flash-lite" });
+    expect(requestMock.mock.calls[1][0]).toContain("gemini-3.1-flash-lite");
+  });
+
   it.each([
     ["timeout", () => requestMock.mockRejectedValue(new Error("timeout"))],
-    ["empty response", () => requestMock.mockResolvedValue(geminiResponse({ candidates: [] }))],
+    [
+      "empty response",
+      () => requestMock.mockImplementation(async () => geminiResponse({ candidates: [] })),
+    ],
     [
       "malformed response",
       () =>
-        requestMock.mockResolvedValue(
+        requestMock.mockImplementation(async () =>
           geminiResponse({ candidates: [{ content: { parts: [{ text: "not json" }] } }] }),
         ),
     ],
     [
       "invalid structured response",
       () =>
-        requestMock.mockResolvedValue(
+        requestMock.mockImplementation(async () =>
           geminiResponse(validPayload([{ name: "Banana", calories_kcal: "wrong type" }])),
         ),
     ],
@@ -101,6 +121,6 @@ describe("analyzeMealPhotoWithGemini", () => {
     arrange();
 
     await expect(analyze()).rejects.toThrow(ERROR_MESSAGE);
-    expect(requestMock).toHaveBeenCalledTimes(1);
+    expect(requestMock).toHaveBeenCalledTimes(2);
   });
 });

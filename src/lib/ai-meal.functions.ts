@@ -8,22 +8,16 @@ import {
   classifyHealthRisk,
   CRISIS_SAFE_RESPONSE,
 } from "@/lib/health-safety";
+import { mealModelCandidates } from "@/lib/gemini-models";
 import { logAiSafetyEvent } from "@/lib/ai-safety-log.server";
 
 const NETWORK_ERROR_MESSAGE =
   "Unable to analyze because your internet connection is unavailable or too slow. Please try again.";
 
-const MODEL = process.env.GEMINI_MODEL ?? "gemini-3.8-flash";
-const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
 const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
 const OPENAI_MODEL = process.env.OPENAI_MODEL ?? "gpt-4o-mini";
-const GEMINI_TIMEOUT_MS = 28_000;
-const GEMINI_MAX_ATTEMPTS = 2;
+const GEMINI_TIMEOUT_MS = 15_000;
 const GEMINI_RETRY_BASE_MS = 250;
-const LONGCAT_MODEL = process.env.LONGCAT_MODEL ?? "LongCat-2.0";
-const LONGCAT_URL =
-  (process.env.LONGCAT_BASE_URL ?? "https://api.longcat.chat/openai/v1").replace(/\/+$/, "") +
-  "/chat/completions";
 
 const AnalyzedItemSchema = z.object({
   name: z.string(),
@@ -157,7 +151,8 @@ type MealGenerationInput = {
 };
 
 function isRetryableStatus(status: number): boolean {
-  return status === 429 || (status >= 500 && status <= 504);
+  // 404: the model was retired or is closed to this key, so try the next one.
+  return status === 404 || status === 429 || (status >= 500 && status <= 504);
 }
 
 function getProviderRequestId(response: Response): string | undefined {
@@ -185,7 +180,7 @@ async function parseGeminiMealResponse(
     ?.map((part) => part.text ?? "")
     .join("")
     .trim();
-  if (!raw) throw new MealProviderError("GEMINI_INVALID_RESPONSE");
+  if (!raw) throw new MealProviderError("GEMINI_INVALID_RESPONSE", undefined, true);
 
   try {
     const parsed = AnalyzedResponseSchema.parse(JSON.parse(raw));
@@ -200,25 +195,26 @@ async function parseGeminiMealResponse(
     ) {
       throw error;
     }
-    throw new MealProviderError("GEMINI_INVALID_RESPONSE");
+    throw new MealProviderError("GEMINI_INVALID_RESPONSE", undefined, true);
   }
 }
 
 export async function analyzeMealWithProviders(
   input: MealGenerationInput,
 ): Promise<AnalyzedMeal & { model: string }> {
-  const model = process.env.GEMINI_MODEL ?? MODEL;
-  const url =
-    "https://generativelanguage.googleapis.com/v1beta/models/" +
-    encodeURIComponent(model) +
-    ":generateContent";
+  const models = mealModelCandidates();
   const started = performance.now();
   const sleep =
     input.sleep ??
     ((delayMs: number) => new Promise<void>((resolve) => setTimeout(resolve, delayMs)));
   let primaryFailure: MealProviderError | undefined;
 
-  for (let attempt = 1; attempt <= GEMINI_MAX_ATTEMPTS; attempt += 1) {
+  for (const [index, model] of models.entries()) {
+    const attempt = index + 1;
+    const url =
+      "https://generativelanguage.googleapis.com/v1beta/models/" +
+      encodeURIComponent(model) +
+      ":generateContent";
     const attemptStarted = performance.now();
     console.info("[ai.meal.provider]", {
       provider: "gemini",
@@ -242,7 +238,7 @@ export async function analyzeMealWithProviders(
             generationConfig: {
               responseMimeType: "application/json",
               responseJsonSchema: TOOL.function.parameters,
-              maxOutputTokens: 1024,
+              maxOutputTokens: 4096,
               thinkingConfig: { thinkingLevel: "low" },
             },
           }),
@@ -290,17 +286,17 @@ export async function analyzeMealWithProviders(
         fallbackUsed: false,
       });
     } catch (error) {
-      if (
-        error instanceof MealProviderError ||
-        (error instanceof Error && error.message.startsWith("I couldn't identify"))
-      ) {
+      if (error instanceof Error && error.message.startsWith("I couldn't identify")) {
         throw error;
       }
-      primaryFailure = new MealProviderError(
-        isNetworkOrTimeoutError(error) ? "GEMINI_TIMEOUT_OR_NETWORK" : "GEMINI_REQUEST_ERROR",
-        undefined,
-        isNetworkOrTimeoutError(error),
-      );
+      primaryFailure =
+        error instanceof MealProviderError
+          ? error
+          : new MealProviderError(
+              isNetworkOrTimeoutError(error) ? "GEMINI_TIMEOUT_OR_NETWORK" : "GEMINI_REQUEST_ERROR",
+              undefined,
+              isNetworkOrTimeoutError(error),
+            );
       console.warn("[ai.meal.result]", {
         provider: "gemini",
         model,
@@ -313,7 +309,7 @@ export async function analyzeMealWithProviders(
     }
 
     if (!primaryFailure.retryable) break;
-    if (attempt < GEMINI_MAX_ATTEMPTS) await sleep(retryDelayMs(attempt));
+    if (attempt < models.length) await sleep(retryDelayMs(attempt));
   }
 
   if (primaryFailure?.retryable && input.openAiApiKey) {

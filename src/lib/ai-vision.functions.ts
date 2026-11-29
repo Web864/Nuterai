@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { mealModelCandidates } from "@/lib/gemini-models";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { fetchWithTimeout, isNetworkOrTimeoutError } from "@/lib/utils";
@@ -100,11 +101,7 @@ const PHOTO_TOOL = {
 };
 
 const IMAGE_ANALYSIS_ERROR = "Nutrition analysis is temporarily unavailable. Please try again.";
-const GEMINI_IMAGE_TIMEOUT_MS = 28_000;
-const NATIVE_GEMINI_URL =
-  "https://generativelanguage.googleapis.com/v1beta/models/" +
-  encodeURIComponent(process.env.GEMINI_MODEL ?? "gemini-3.8-flash") +
-  ":generateContent";
+const GEMINI_IMAGE_TIMEOUT_MS = 20_000;
 
 type GeminiImageAnalysisInput = {
   imageDataUrl: string;
@@ -118,81 +115,88 @@ export async function analyzeMealPhotoWithGemini(
   const image = /^data:(image\/[a-zA-Z0-9.+-]+);base64,([a-zA-Z0-9+/=]+)$/.exec(input.imageDataUrl);
   if (!image) throw new Error(IMAGE_ANALYSIS_ERROR);
 
-  const model = process.env.GEMINI_MODEL ?? "gemini-3.8-flash";
   const userText = input.hint
     ? "Analyze this food photo. Additional hint from user: " + input.hint
     : "Analyze this food photo and estimate nutrition for every visible item.";
-
-  let response: Response;
-  try {
-    response = await fetchWithTimeout(
-      NATIVE_GEMINI_URL,
+  const requestBody = JSON.stringify({
+    systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+    contents: [
       {
-        method: "POST",
-        headers: { "x-goog-api-key": input.apiKey, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-          contents: [
-            {
-              role: "user",
-              parts: [{ text: userText }, { inlineData: { mimeType: image[1], data: image[2] } }],
-            },
-          ],
-          generationConfig: {
-            responseMimeType: "application/json",
-            responseJsonSchema: PHOTO_TOOL.function.parameters,
-            maxOutputTokens: 1024,
-            thinkingConfig: { thinkingLevel: "low" },
-          },
-        }),
+        role: "user",
+        parts: [{ text: userText }, { inlineData: { mimeType: image[1], data: image[2] } }],
       },
-      { timeoutMs: GEMINI_IMAGE_TIMEOUT_MS, label: "ai.meal_photo.gemini" },
-    );
-  } catch (error) {
-    console.warn("[ai.meal_photo.result]", {
-      provider: "gemini",
-      model,
-      errorType: isNetworkOrTimeoutError(error) ? "GEMINI_TIMEOUT" : "GEMINI_NETWORK_ERROR",
-    });
-    throw new Error(IMAGE_ANALYSIS_ERROR);
+    ],
+    generationConfig: {
+      responseMimeType: "application/json",
+      responseJsonSchema: PHOTO_TOOL.function.parameters,
+      maxOutputTokens: 4096,
+      thinkingConfig: { thinkingLevel: "low" },
+    },
+  });
+
+  for (const model of mealModelCandidates()) {
+    let response: Response;
+    try {
+      response = await fetchWithTimeout(
+        "https://generativelanguage.googleapis.com/v1beta/models/" +
+          encodeURIComponent(model) +
+          ":generateContent",
+        {
+          method: "POST",
+          headers: { "x-goog-api-key": input.apiKey, "Content-Type": "application/json" },
+          body: requestBody,
+        },
+        { timeoutMs: GEMINI_IMAGE_TIMEOUT_MS, label: "ai.meal_photo.gemini" },
+      );
+    } catch (error) {
+      console.warn("[ai.meal_photo.result]", {
+        provider: "gemini",
+        model,
+        errorType: isNetworkOrTimeoutError(error) ? "GEMINI_TIMEOUT" : "GEMINI_NETWORK_ERROR",
+      });
+      continue;
+    }
+
+    if (!response.ok) {
+      console.warn("[ai.meal_photo.result]", {
+        provider: "gemini",
+        model,
+        status: response.status,
+        errorType:
+          response.status === 401 || response.status === 403
+            ? "GEMINI_AUTH_ERROR"
+            : response.status === 429
+              ? "GEMINI_RATE_LIMIT"
+              : response.status >= 500
+                ? "GEMINI_SERVER_ERROR"
+                : "GEMINI_REQUEST_ERROR",
+      });
+      // Another model can't fix a bad key or a bad request.
+      if (response.status === 404 || response.status === 429 || response.status >= 500) continue;
+      break;
+    }
+
+    try {
+      const payload = (await response.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      const raw = payload.candidates?.[0]?.content?.parts
+        ?.map((part) => part.text ?? "")
+        .join("")
+        .trim();
+      if (!raw) throw new Error("empty Gemini response");
+
+      return { ...AnalyzedResponseSchema.parse(JSON.parse(raw)), model };
+    } catch {
+      console.warn("[ai.meal_photo.result]", {
+        provider: "gemini",
+        model,
+        errorType: "GEMINI_INVALID_RESPONSE",
+      });
+    }
   }
 
-  if (!response.ok) {
-    console.warn("[ai.meal_photo.result]", {
-      provider: "gemini",
-      model,
-      status: response.status,
-      errorType:
-        response.status === 401 || response.status === 403
-          ? "GEMINI_AUTH_ERROR"
-          : response.status === 429
-            ? "GEMINI_RATE_LIMIT"
-            : response.status >= 500
-              ? "GEMINI_SERVER_ERROR"
-              : "GEMINI_REQUEST_ERROR",
-    });
-    throw new Error(IMAGE_ANALYSIS_ERROR);
-  }
-
-  try {
-    const payload = (await response.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const raw = payload.candidates?.[0]?.content?.parts
-      ?.map((part) => part.text ?? "")
-      .join("")
-      .trim();
-    if (!raw) throw new Error("empty Gemini response");
-
-    return { ...AnalyzedResponseSchema.parse(JSON.parse(raw)), model };
-  } catch {
-    console.warn("[ai.meal_photo.result]", {
-      provider: "gemini",
-      model,
-      errorType: "GEMINI_INVALID_RESPONSE",
-    });
-    throw new Error(IMAGE_ANALYSIS_ERROR);
-  }
+  throw new Error(IMAGE_ANALYSIS_ERROR);
 }
 
 export const analyzeMealPhoto = createServerFn({ method: "POST" })
