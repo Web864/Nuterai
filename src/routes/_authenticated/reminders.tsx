@@ -79,7 +79,7 @@ import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/reminders")({
   head: () => ({
-    meta: [{ title: "Reminder Center - NutriAI" }, { name: "robots", content: "noindex" }],
+    meta: [{ title: "Reminders - NutriAI" }, { name: "robots", content: "noindex" }],
   }),
   component: RemindersPage,
 });
@@ -150,7 +150,7 @@ function RemindersPage() {
           </Link>
           <div className="flex min-w-0 items-center justify-center gap-2">
             <Bell className="h-4 w-4 shrink-0 text-accent" />
-            <h1 className="truncate font-display text-lg">Reminder Center</h1>
+            <h1 className="truncate font-display text-lg">Reminders</h1>
             {unread > 0 && (
               <Badge variant="destructive" className="rounded-full">
                 {unread}
@@ -602,10 +602,12 @@ function ReminderCard({
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-start justify-between gap-3">
               <p className="min-w-0 break-words font-medium [overflow-wrap:anywhere]">{r.title}</p>
+              {/* Mobile: toggle beside the title. sm+: it moves into the action row below. */}
               <Switch
-                className="mt-0.5 shrink-0"
+                className="mt-0.5 shrink-0 sm:hidden"
                 checked={enabled}
                 onCheckedChange={(v) => update.mutate({ id: r.id, patch: { enabled: v } })}
+                aria-label={`${r.title} on or off`}
               />
             </div>
             <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
@@ -626,6 +628,12 @@ function ReminderCard({
             </p>
           </div>
           <div className="flex w-full min-w-0 flex-wrap items-center gap-2 border-t pt-3 sm:w-auto sm:justify-end sm:border-t-0 sm:pt-0">
+            <Switch
+              className="hidden shrink-0 sm:mr-1 sm:inline-flex"
+              checked={enabled}
+              onCheckedChange={(v) => update.mutate({ id: r.id, patch: { enabled: v } })}
+              aria-label={`${r.title} on or off`}
+            />
             {isExerciseReminder(r.type) && (
               <Button
                 asChild

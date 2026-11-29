@@ -151,7 +151,8 @@ function LogPage() {
           />
         </section>
 
-        <Tabs defaultValue={tab ?? "meal"} className="mt-6">
+        {/* key: switching ?tab= while already on /log (sidebar Add links) re-selects the tab. */}
+        <Tabs key={tab ?? "meal"} defaultValue={tab ?? "meal"} className="mt-6">
           <TabsList className="grid w-full min-w-0 grid-cols-3 rounded-full bg-secondary p-1">
             <TabsTrigger value="meal" className="rounded-full">
               <Utensils className="mr-2 h-4 w-4" /> Meal
