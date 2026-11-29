@@ -44,3 +44,11 @@ describe("exercise detail library", () => {
     expect(planExercise).toEqual({ name: "Goblet Squat", sets: 3, reps: "10" });
   });
 });
+
+describe("barbell squat", () => {
+  it("resolves common AI-generated names for a barbell squat", () => {
+    expect(resolveExerciseDetails("Barbell Squat")?.id).toBe("barbell-squat");
+    expect(resolveExerciseDetails("Barbell Back Squat")?.id).toBe("barbell-squat");
+    expect(resolveExerciseDetails("Back Squat")?.id).toBe("barbell-squat");
+  });
+});

@@ -242,3 +242,8 @@ export function calculateNutritionFromServing(
   if (!isPositiveFinite(grams)) return unresolved("invalid_quantity");
   return calculateNutritionFromGrams(food, facts, grams);
 }
+
+/** True when logged calories are within 5% of a positive daily target. */
+export function isCalorieTargetHit(calories: number, target: number): boolean {
+  return target > 0 && calories >= target * 0.95 && calories <= target * 1.05;
+}

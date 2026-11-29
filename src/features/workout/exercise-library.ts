@@ -43,6 +43,27 @@ export const EXERCISE_LIBRARY: readonly ExerciseDetails[] = [
     muscles: ["Quads", "Glutes", "Core"],
   }),
   defineExercise({
+    id: "barbell-squat",
+    name: "Barbell Squat",
+    aliases: ["barbell back squat", "back squat", "barbell squat"],
+    description: "A compound lower-body lift with a barbell resting across your upper back.",
+    instructions: [
+      "Set the bar on your upper back, grip it firmly, and stand with feet shoulder-width apart.",
+      "Brace your core, then reach your hips back and bend your knees to lower under control.",
+      "Descend to a depth you can control with your chest upright and heels planted.",
+      "Drive through your whole foot to stand back up.",
+    ],
+    formTips: [
+      "Keep your knees tracking in line with your toes.",
+      "Use safety bars or a spotter when lifting heavy.",
+    ],
+    commonMistakes: ["Letting the knees cave inward.", "Rounding the lower back at the bottom."],
+    beginnerModification:
+      "Practice a bodyweight or goblet squat first, then add the bar with light weight.",
+    equipment: ["Barbell and rack"],
+    muscles: ["Quads", "Glutes", "Core"],
+  }),
+  defineExercise({
     id: "bodyweight-squat",
     name: "Bodyweight Squat",
     aliases: ["air squat", "squat"],

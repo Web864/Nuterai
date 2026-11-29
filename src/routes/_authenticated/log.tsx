@@ -52,6 +52,7 @@ import {
 } from "@/features/logging/queries";
 import { analyzeMeal, type AnalyzedMeal } from "@/lib/ai-meal.functions";
 import { describeAnalysisError } from "@/lib/utils";
+import { isCalorieTargetHit } from "@/lib/nutrition";
 import { PhotoTab, BarcodeTab } from "@/features/scan/FoodScan";
 // import { RecipeLogger } from "@/features/recipes/RecipeLogger"; // Recipe UI is retained for historical compatibility but not mounted in the normal meal flow.
 // import { parseTextFoodItems } from "@/features/logging/text-food-parser"; // Phase 11: Gemini is the default text understanding path.
@@ -86,10 +87,11 @@ function LogPage() {
 
   const g = goals.data;
 
-  // Daily bonus when the calorie target is reached (deduped once per day).
+  // Daily bonus when the calorie target is hit (within 5%, matching the "Macro
+  // Master" badge text; deduped once per day).
   const calorieTarget = g?.daily_calorie_target ?? 0;
   useEffect(() => {
-    if (calorieTarget > 0 && totals.calories >= calorieTarget * 0.9) {
+    if (isCalorieTargetHit(totals.calories, calorieTarget)) {
       void track({ type: "calorie_target_hit" });
     }
   }, [calorieTarget, totals.calories, track]);

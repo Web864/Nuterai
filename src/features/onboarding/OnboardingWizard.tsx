@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, Check, Leaf, Loader2 } from "lucide-react";
@@ -55,6 +55,37 @@ const TITLES = [
   "Your lifestyle",
   "Review your plan",
 ];
+
+type OnboardingDraft = { step: number; data: Partial<OnboardingData> };
+
+function draftKey(userId: string) {
+  return `nutriai:onboarding-draft:${userId}`;
+}
+
+// Tab-scoped draft so a reload mid-wizard does not lose answers. Health consent is
+// deliberately never stored: it must be given again on the review step.
+function readDraft(userId: string): OnboardingDraft | null {
+  try {
+    const raw = sessionStorage.getItem(draftKey(userId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as OnboardingDraft;
+    if (typeof parsed.step !== "number" || typeof parsed.data !== "object" || !parsed.data) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeDraft(userId: string, draft: OnboardingDraft | null) {
+  try {
+    if (draft) sessionStorage.setItem(draftKey(userId), JSON.stringify(draft));
+    else sessionStorage.removeItem(draftKey(userId));
+  } catch {
+    // Storage can be unavailable (private mode); the wizard still works without it.
+  }
+}
 
 export function OnboardingWizard({
   userId,
@@ -117,9 +148,15 @@ export function OnboardingWizard({
   // Merge server data once it arrives
   const [hydrated, setHydrated] = useState(false);
   if (!hydrated && (profileQ.data || goalsQ.data)) {
-    setData(initial);
+    const draft = typeof window === "undefined" ? null : readDraft(userId);
+    setData(draft ? { ...initial, ...draft.data } : initial);
+    if (draft) setStep(Math.min(Math.max(draft.step, 0), 6));
     setHydrated(true);
   }
+
+  useEffect(() => {
+    if (hydrated) writeDraft(userId, { step, data });
+  }, [hydrated, userId, step, data]);
 
   const updateProfile = useUpdateProfile(userId);
   const upsertGoals = useUpsertGoals(userId);
@@ -217,6 +254,7 @@ export function OnboardingWizard({
       await qc.invalidateQueries({ queryKey: ["profile", userId] });
       await qc.invalidateQueries({ queryKey: ["goals", userId] });
       toast.success("Your plan is ready!");
+      writeDraft(userId, null);
       onComplete();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't save. Please try again.");
