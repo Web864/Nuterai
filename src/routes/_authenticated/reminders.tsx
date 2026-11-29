@@ -139,7 +139,8 @@ function RemindersPage() {
   return (
     <div className="min-h-dvh bg-background">
       <header className="safe-top sticky top-0 z-30 border-b border-border/60 bg-background/80 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+        {/* Mobile: title centered between the back arrow and a matching spacer. sm+: unchanged. */}
+        <div className="mx-auto grid max-w-6xl grid-cols-[2.25rem_minmax(0,1fr)_2.25rem] items-center gap-2 px-4 py-3 sm:flex sm:justify-between sm:px-6">
           <Link
             to="/dashboard"
             aria-label="Back to dashboard"
@@ -147,15 +148,16 @@ function RemindersPage() {
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
-          <div className="flex items-center gap-2">
-            <Bell className="h-4 w-4 text-accent" />
-            <h1 className="font-display text-lg">Reminder Center</h1>
+          <div className="flex min-w-0 items-center justify-center gap-2">
+            <Bell className="h-4 w-4 shrink-0 text-accent" />
+            <h1 className="truncate font-display text-lg">Reminder Center</h1>
             {unread > 0 && (
               <Badge variant="destructive" className="rounded-full">
                 {unread}
               </Badge>
             )}
           </div>
+          <span className="h-9 w-9 sm:hidden" aria-hidden="true" />
         </div>
       </header>
 
