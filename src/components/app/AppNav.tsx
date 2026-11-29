@@ -52,8 +52,18 @@ export function AppNav() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const hash = useRouterState({ select: (s) => s.location.hash });
   const navigate = useNavigate();
+  const logTab = useRouterState({
+    select: (s) => (s.location.search as { tab?: string }).tab,
+  });
   const [addOpen, setAddOpen] = useState(false);
   useKeyboardOpen();
+
+  const onAdd = matches(pathname, ADD_PATHS);
+  // Desktop sidebar: Add expands inline like Profile (the bottom bar keeps its sheet).
+  const [addMenuOpen, setAddMenuOpen] = useState(onAdd);
+  useEffect(() => {
+    if (onAdd) setAddMenuOpen(true);
+  }, [onAdd]);
 
   const onProfile = matches(pathname, PROFILE_PATHS);
   const [profileOpen, setProfileOpen] = useState(onProfile);
@@ -66,7 +76,12 @@ export function AppNav() {
   if (pathname.startsWith("/onboarding")) return null;
 
   const homeActive = pathname === "/dashboard";
-  const addActive = addOpen || matches(pathname, ADD_PATHS);
+  const addActive = addOpen || onAdd;
+  const addSubActive = {
+    meal: pathname === "/log" && logTab !== "water" && logTab !== "weight",
+    water: pathname === "/log" && logTab === "water",
+    scan: matches(pathname, ["/scan"]),
+  };
   const workoutActive = matches(pathname, ["/workout"]);
   const coachActive = matches(pathname, ["/coach"]);
 
@@ -125,14 +140,60 @@ export function AppNav() {
           <SideLink to="/dashboard" label="Home" icon={House} active={homeActive} />
           <button
             type="button"
-            aria-haspopup="dialog"
-            aria-expanded={addOpen}
-            className={cn("app-sidebar-item", addActive && "is-active")}
-            onClick={() => setAddOpen(true)}
+            aria-expanded={addMenuOpen}
+            aria-controls="app-sidebar-add-menu"
+            className={cn("app-sidebar-item", onAdd && "is-active")}
+            onClick={() => setAddMenuOpen((v) => !v)}
           >
             <CirclePlus className="h-5 w-5 shrink-0" strokeWidth={1.9} aria-hidden="true" />
-            <span>Add</span>
+            <span className="flex-1">Add</span>
+            <ChevronRight
+              className={cn("app-sidebar-chevron h-4 w-4 shrink-0", addMenuOpen && "is-open")}
+              aria-hidden="true"
+            />
           </button>
+          <div
+            id="app-sidebar-add-menu"
+            className={cn("app-sidebar-submenu", addMenuOpen && "is-open")}
+            inert={!addMenuOpen}
+          >
+            <ul className="app-sidebar-submenu-inner">
+              <li>
+                <Link
+                  to="/log"
+                  search={{ tab: "meal" }}
+                  activeOptions={{ includeSearch: true }}
+                  aria-current={addSubActive.meal ? "page" : undefined}
+                  className={cn("app-sidebar-subitem", addSubActive.meal && "is-active")}
+                >
+                  <Utensils className="h-4 w-4 shrink-0" strokeWidth={1.9} aria-hidden />
+                  <span>Add Meal</span>
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/log"
+                  search={{ tab: "water" }}
+                  activeOptions={{ includeSearch: true }}
+                  aria-current={addSubActive.water ? "page" : undefined}
+                  className={cn("app-sidebar-subitem", addSubActive.water && "is-active")}
+                >
+                  <Droplets className="h-4 w-4 shrink-0" strokeWidth={1.9} aria-hidden />
+                  <span>Add Water</span>
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/scan"
+                  aria-current={addSubActive.scan ? "page" : undefined}
+                  className={cn("app-sidebar-subitem", addSubActive.scan && "is-active")}
+                >
+                  <Camera className="h-4 w-4 shrink-0" strokeWidth={1.9} aria-hidden />
+                  <span>Scan Food</span>
+                </Link>
+              </li>
+            </ul>
+          </div>
           <SideLink to="/workout" label="Workout" icon={Dumbbell} active={workoutActive} />
           <SideLink to="/coach" label="Coach" icon={MessageCircle} active={coachActive} />
 
