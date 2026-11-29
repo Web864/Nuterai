@@ -21,14 +21,14 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 function AuthedLayout() {
-  const { userId, user } = Route.useRouteContext();
+  const { userId } = Route.useRouteContext();
   useReminderEngine(userId);
   useDailyCheckIn(userId);
   useScreenBreakSystem(userId);
   return (
     <div className="app-workspace">
       <Outlet />
-      <AppNav email={user.email} />
+      <AppNav />
     </div>
   );
 }

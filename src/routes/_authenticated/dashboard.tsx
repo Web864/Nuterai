@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 import { profileQueryOptions, goalsQueryOptions } from "@/features/goals/queries";
@@ -13,7 +13,6 @@ import {
   todayISO,
 } from "@/features/logging/queries";
 import { Route as AuthedRoute } from "./route";
-import { LevelCard, BadgeShelf } from "@/features/gamification/StatsWidgets";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,13 +21,8 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import {
   Activity,
   Apple,
-  ClipboardList,
-  ArrowRight,
   Bell,
-  BarChart3,
-  Camera,
   Droplets,
-  Dumbbell,
   Flame,
   Leaf,
   LogOut,
@@ -36,12 +30,9 @@ import {
   Settings,
   ShieldCheck,
   Sparkles,
-  Trophy,
-  Users,
   Utensils,
 } from "lucide-react";
 import { adminWhoAmIQueryOptions } from "@/features/admin/queries";
-import { summarizeNutritionWeek } from "@/features/logging/nutrition-summary";
 import { ReminderBell } from "@/components/app/ReminderBell";
 
 import { toast } from "sonner";
@@ -85,10 +76,6 @@ function Dashboard() {
     [today, weeklyMeals.data],
   );
   const totals = useMemo(() => sumMealTotals(todayMeals), [todayMeals]);
-  const weeklySummary = useMemo(
-    () => summarizeNutritionWeek(weeklyMeals.data ?? [], today),
-    [today, weeklyMeals.data],
-  );
   const waterMl = useMemo(() => sumWater(water.data ?? []), [water.data]);
 
   const needsOnboarding = profile.data && profile.data.onboarding_completed === false;
@@ -113,19 +100,6 @@ function Dashboard() {
     "there";
 
   const g = goals.data;
-
-  // Profile menu links to the "Your plan" / "Weekly summary" cards by hash; those cards
-  // only render once goals have loaded, so scroll to them after that.
-  const hash = useRouterState({ select: (s) => s.location.hash });
-  const hasGoals = Boolean(g);
-  useEffect(() => {
-    if (!hasGoals || (hash !== "your-plan" && hash !== "weekly-summary")) return;
-    // Defer one tick so the router's own scroll restoration doesn't override this.
-    const id = window.setTimeout(() => {
-      document.getElementById(hash)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 60);
-    return () => window.clearTimeout(id);
-  }, [hash, hasGoals]);
 
   async function handleSignOut() {
     await qc.cancelQueries();
@@ -232,11 +206,6 @@ function Dashboard() {
               />
             </section>
 
-            <section className="dashboard-level dashboard-reference-level mt-5 grid gap-4 lg:grid-cols-[1.7fr_1fr]">
-              <LevelCard userId={userId} />
-              <BadgeShelf userId={userId} />
-            </section>
-
             <section className="dashboard-workspace mt-5 grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
               <Card className="dashboard-panel dashboard-macros-panel lg:col-span-1">
                 <CardHeader className="pb-3 sm:p-7 sm:pb-3">
@@ -286,130 +255,7 @@ function Dashboard() {
 
               <div className="dashboard-action-rail min-w-0 space-y-2 pt-3">
                 <UpcomingReminderMini reminders={reminders.data ?? []} />
-                <Link to="/log" className="block">
-                  <FeatureCard
-                    icon={<Utensils className="h-5 w-5" />}
-                    title="Log a meal"
-                    description="AI-powered food logging"
-                  />
-                </Link>
-                <Link to="/log" search={{ tab: "water" }} className="block">
-                  <FeatureCard
-                    icon={<Droplets className="h-5 w-5" />}
-                    title="Log water"
-                    description="Stay hydrated all day"
-                  />
-                </Link>
-                <Link to="/workout" className="block">
-                  <FeatureCard
-                    icon={<Dumbbell className="h-5 w-5" />}
-                    title="Today's workout"
-                    description="AI plans + session logger"
-                  />
-                </Link>
-                <Link to="/coach" className="block">
-                  <FeatureCard
-                    icon={<Sparkles className="h-5 w-5" />}
-                    title="AI Coach"
-                    description="Chat with your personal coach"
-                  />
-                </Link>
-                <Link to="/scan" className="block">
-                  <FeatureCard
-                    icon={<Camera className="h-5 w-5" />}
-                    title="Scan food"
-                    description="Photo or barcode → instant nutrition"
-                  />
-                </Link>
-                <Link to="/reminders" className="block">
-                  <FeatureCard
-                    icon={<Bell className="h-5 w-5" />}
-                    title="Reminders"
-                    description="Meals, water, workouts & more"
-                  />
-                </Link>
-                <Link to="/community" className="block">
-                  <FeatureCard
-                    icon={<Users className="h-5 w-5" />}
-                    title="Community"
-                    description="Feed, friends & activity"
-                  />
-                </Link>
-                <Link to="/achievements" className="block">
-                  <FeatureCard
-                    icon={<Trophy className="h-5 w-5" />}
-                    title="Progress & badges"
-                    description="XP, streaks & leaderboards"
-                  />
-                </Link>
               </div>
-            </section>
-
-            <section className="dashboard-bottom-grid mt-5 grid gap-4 sm:grid-cols-2">
-              <Card id="your-plan" className="dashboard-panel dashboard-plan-panel app-anchor">
-                <CardHeader className="pb-2">
-                  <CardTitle className="flex items-center gap-2 font-display text-lg">
-                    <ClipboardList className="h-5 w-5 text-accent" />
-                    Your plan
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2 text-sm">
-                  <Row label="Goal" value={humanizeGoal(g.fitness_goal)} />
-                  <Row label="Activity level" value={humanizeActivity(g.activity_level)} />
-                  <Row label="Diet" value={humanizeDiet(g.diet_preference)} />
-                  <Row label="Basal metabolic rate" value={`${g.bmr_kcal ?? 0} kcal`} />
-                </CardContent>
-              </Card>
-
-              <Card
-                id="weekly-summary"
-                className="dashboard-panel dashboard-plan-panel dashboard-weekly-panel app-anchor"
-              >
-                <CardHeader className="pb-2">
-                  <CardTitle className="flex items-center gap-2 font-display text-lg">
-                    <BarChart3 className="h-5 w-5 text-accent" />
-                    Weekly summary
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  {weeklySummary.daysLogged > 0 ? (
-                    <>
-                      <p className="text-sm text-muted-foreground">
-                        Average on {weeklySummary.daysLogged} logged{" "}
-                        {weeklySummary.daysLogged === 1 ? "day" : "days"}.
-                      </p>
-                      <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                        <Row
-                          label="Calories"
-                          value={`${Math.round(weeklySummary.average.calories)} kcal`}
-                        />
-                        <Row
-                          label="Protein"
-                          value={`${Math.round(weeklySummary.average.protein)} g`}
-                        />
-                        <Row label="Carbs" value={`${Math.round(weeklySummary.average.carbs)} g`} />
-                        <Row label="Fat" value={`${Math.round(weeklySummary.average.fat)} g`} />
-                      </div>
-                      {weeklySummary.mostLoggedFood ? (
-                        <Row label="Most logged" value={weeklySummary.mostLoggedFood.name} />
-                      ) : null}
-                      {weeklySummary.mostLoggedRecipe ? (
-                        <Row label="Top recipe" value={weeklySummary.mostLoggedRecipe.name} />
-                      ) : null}
-                    </>
-                  ) : (
-                    <p className="dashboard-eyebrow">
-                      Your weekly nutrition summary will appear after you log a meal.
-                    </p>
-                  )}
-                  <Button asChild variant="outline" className="rounded-xl">
-                    <Link to="/settings">
-                      <Settings className="mr-2 h-4 w-4" />
-                      Adjust goals
-                    </Link>
-                  </Button>
-                </CardContent>
-              </Card>
             </section>
           </>
         ) : (
@@ -590,85 +436,5 @@ function UpcomingReminderMini({ reminders }: { reminders: Reminder[] }) {
         </div>
       </CardContent>
     </Card>
-  );
-}
-function FeatureCard({
-  icon,
-  title,
-  description,
-  soon,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-  soon?: boolean;
-}) {
-  return (
-    <Card variant="stat" className="dashboard-action-card premium-card-hover">
-      <CardContent className="flex items-center gap-4 p-4">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-secondary text-primary">
-          {icon}
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="font-medium text-foreground">{title}</p>
-          <p className="truncate text-xs text-muted-foreground">{description}</p>
-        </div>
-        <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-        {soon && (
-          <span className="rounded-xl bg-accent/15 px-2.5 py-1 text-xs font-medium text-accent-foreground">
-            Soon
-          </span>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex min-w-0 flex-wrap justify-between gap-x-3 gap-y-1 border-b border-border/40 pb-2 last:border-0 last:pb-0">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="font-medium text-foreground">{value}</span>
-    </div>
-  );
-}
-
-function humanizeGoal(g: string | null): string {
-  return (
-    {
-      lose_weight: "Lose weight",
-      maintain: "Maintain weight",
-      gain_weight: "Gain weight",
-      build_muscle: "Build muscle",
-      improve_health: "Improve health",
-      boost_energy: "Boost energy",
-    }[g ?? ""] ?? "—"
-  );
-}
-function humanizeActivity(a: string | null): string {
-  return (
-    {
-      sedentary: "Sedentary",
-      light: "Lightly active",
-      moderate: "Moderately active",
-      active: "Active",
-      very_active: "Very active",
-    }[a ?? ""] ?? "—"
-  );
-}
-function humanizeDiet(d: string | null): string {
-  return (
-    {
-      omnivore: "Omnivore",
-      vegetarian: "Vegetarian",
-      vegan: "Vegan",
-      pescatarian: "Pescatarian",
-      halal: "Halal",
-      kosher: "Kosher",
-      keto: "Keto",
-      mediterranean: "Mediterranean",
-      low_carb: "Low carb",
-      high_protein: "High protein",
-    }[d ?? ""] ?? "—"
   );
 }
