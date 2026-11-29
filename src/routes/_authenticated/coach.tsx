@@ -18,7 +18,7 @@ import {
 import { Route as AuthedRoute } from "./route";
 import { useGamification } from "@/features/gamification/useGamification";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
@@ -74,6 +74,7 @@ function CoachPage() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<CoachThread | null>(null);
   const [listOpen, setListOpen] = useState(false);
+  useCoachViewportHeight();
 
   // Auto-select first thread
   useEffect(() => {
@@ -131,8 +132,8 @@ function CoachPage() {
   );
 
   return (
-    <div className="min-h-dvh bg-background">
-      <div className="safe-top sticky top-0 z-30 border-b border-border/60 bg-background/80 backdrop-blur-xl">
+    <div className="coach-page flex flex-col overflow-hidden bg-background">
+      <div className="safe-top sticky top-0 z-30 shrink-0 border-b border-border/60 bg-background/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
           <div className="flex items-center gap-1">
             <Link to="/dashboard" className="flex items-center gap-2 text-foreground">
@@ -185,21 +186,17 @@ function CoachPage() {
         </div>
       </div>
 
-      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-4 px-4 py-6 sm:px-6 lg:grid-cols-[280px_1fr]">
+      <div className="grid min-h-0 w-full flex-1 grid-cols-1 lg:grid-cols-[280px_1fr]">
         {/* Sidebar */}
-        <aside className="hidden lg:block">
-          <Card className="rounded-3xl border-border/60 shadow-soft">
-            <CardContent className="p-3">
-              <p className="px-2 py-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                Conversations
-              </p>
-              <ScrollArea className="h-[calc(100vh-220px)] mt-2">{threadList()}</ScrollArea>
-            </CardContent>
-          </Card>
+        <aside className="hidden min-h-0 flex-col border-r border-border/60 p-3 lg:flex">
+          <p className="px-2 py-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            Conversations
+          </p>
+          <ScrollArea className="mt-2 min-h-0 flex-1">{threadList()}</ScrollArea>
         </aside>
 
         {/* Main */}
-        <section className="min-w-0">
+        <section className="flex min-h-0 min-w-0 flex-col">
           {activeId ? (
             <ChatPanel
               key={activeId}
@@ -240,7 +237,7 @@ function CoachPage() {
 
 function EmptyState({ onStart, loading }: { onStart: () => void; loading: boolean }) {
   return (
-    <Card className="rounded-3xl border-dashed border-border/70 bg-card/50 p-8 text-center">
+    <Card className="m-auto w-[calc(100%-2rem)] max-w-xl rounded-3xl border-dashed border-border/70 bg-card/50 p-8 text-center">
       <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-accent/15">
         <Sparkles className="h-6 w-6 text-accent" />
       </div>
@@ -388,41 +385,46 @@ function ChatPanel({
   }
 
   return (
-    <Card className="flex h-[calc(100dvh-160px-var(--safe-top)-var(--app-bottom-nav-space,0px))] min-w-0 flex-col overflow-hidden rounded-3xl border-border/60 shadow-soft">
-      <div ref={scrollRef} className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-6">
-        {isEmpty ? (
-          <div className="flex h-full flex-col items-center justify-center text-center">
-            <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-accent/15">
-              <Sparkles className="h-5 w-5 text-accent" />
-            </div>
-            <h3 className="mt-3 font-display text-xl">How can I help today?</h3>
-            <p className="mt-1 text-sm text-muted-foreground">Try one of these to get started:</p>
-            <div className="mt-4 grid w-full max-w-2xl min-w-0 gap-2 sm:grid-cols-2">
-              {SUGGESTED.map((s) => (
-                <button
-                  key={s}
-                  onClick={() => handleSend(s)}
-                  disabled={sending}
-                  className="min-w-0 rounded-2xl border border-border/60 bg-card px-4 py-3 text-left text-sm transition-organic hover:border-accent/40 hover:bg-secondary/50"
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {messages.map((m) => (
-              <MessageBubble key={m.id} messageId={m.id} role={m.role} content={m.content} />
-            ))}
-            {sending && (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Coach is thinking…
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div
+        ref={scrollRef}
+        className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-4 sm:px-6"
+      >
+        <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col">
+          {isEmpty ? (
+            <div className="flex flex-1 flex-col items-center justify-center text-center">
+              <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-accent/15">
+                <Sparkles className="h-5 w-5 text-accent" />
               </div>
-            )}
-          </div>
-        )}
+              <h3 className="mt-3 font-display text-xl">How can I help today?</h3>
+              <p className="mt-1 text-sm text-muted-foreground">Try one of these to get started:</p>
+              <div className="mt-4 grid w-full max-w-2xl min-w-0 gap-2 sm:grid-cols-2">
+                {SUGGESTED.map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => handleSend(s)}
+                    disabled={sending}
+                    className="min-w-0 rounded-2xl border border-border/60 bg-card px-4 py-3 text-left text-sm transition-organic hover:border-accent/40 hover:bg-secondary/50"
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {messages.map((m) => (
+                <MessageBubble key={m.id} messageId={m.id} role={m.role} content={m.content} />
+              ))}
+              {sending && (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Coach is thinking…
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       <Dialog
@@ -472,13 +474,13 @@ function ChatPanel({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <div className="border-t border-border/60 p-3 sm:p-4">
+      <div className="shrink-0 border-t border-border/60 bg-background px-3 pb-3 pt-3 sm:px-6">
         <form
           onSubmit={(e) => {
             e.preventDefault();
             handleSend();
           }}
-          className="flex min-w-0 items-end gap-2"
+          className="mx-auto flex w-full min-w-0 max-w-3xl items-end gap-2"
         >
           <Textarea
             value={input}
@@ -505,11 +507,11 @@ function ChatPanel({
             {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
           </Button>
         </form>
-        <p className="mt-2 text-xs text-muted-foreground">
+        <p className="mx-auto mt-2 max-w-3xl text-xs text-muted-foreground">
           AI can be inaccurate. Not medical advice.
         </p>
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -667,4 +669,45 @@ function MessageBubble({
       </div>
     </div>
   );
+}
+
+/**
+ * Layout only: sets --coach-vh to the height actually visible above the on-screen
+ * keyboard so the full-height chat and its composer stay above it. Mobile browsers
+ * shrink the visual viewport; the Android app (Capacitor Keyboard, resize "body")
+ * reports the keyboard height through keyboardWillShow / keyboardWillHide instead.
+ */
+function useCoachViewportHeight() {
+  useEffect(() => {
+    const root = document.documentElement;
+    const vv = window.visualViewport;
+    let keyboardHeight = 0;
+    const update = () => {
+      const visible = Math.min(
+        vv?.height ?? window.innerHeight,
+        window.innerHeight - keyboardHeight,
+      );
+      root.style.setProperty("--coach-vh", `${Math.round(visible)}px`);
+    };
+    const onShow = (e: Event) => {
+      keyboardHeight = Number((e as Event & { keyboardHeight?: number }).keyboardHeight) || 0;
+      update();
+    };
+    const onHide = () => {
+      keyboardHeight = 0;
+      update();
+    };
+    update();
+    vv?.addEventListener("resize", update);
+    window.addEventListener("resize", update);
+    window.addEventListener("keyboardWillShow", onShow);
+    window.addEventListener("keyboardWillHide", onHide);
+    return () => {
+      vv?.removeEventListener("resize", update);
+      window.removeEventListener("resize", update);
+      window.removeEventListener("keyboardWillShow", onShow);
+      window.removeEventListener("keyboardWillHide", onHide);
+      root.style.removeProperty("--coach-vh");
+    };
+  }, []);
 }

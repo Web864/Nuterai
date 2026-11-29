@@ -1,20 +1,15 @@
-import { useState, type ComponentType, type ReactNode } from "react";
+import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
-  BarChart3,
   Camera,
   ChevronRight,
   CirclePlus,
-  ClipboardList,
   Droplets,
   Dumbbell,
   House,
   Leaf,
   MessageCircle,
-  Settings,
-  Trophy,
   UserRound,
-  Users,
   Utensils,
   type LucideProps,
 } from "lucide-react";
@@ -25,18 +20,18 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { PROFILE_LINKS, PROFILE_PATHS, isProfileLinkActive } from "@/components/app/profile-links";
 import { cn } from "@/lib/utils";
 
 /**
  * Primary app navigation: the same five destinations on every screen size.
- * - Below `lg` (mobile + tablet): icon-only bottom bar.
- * - From `lg` up (desktop): left sidebar with icons and labels.
+ * - Below `lg` (mobile + tablet): icon-only bottom bar; Profile opens /profile.
+ * - From `lg` up (desktop): left sidebar with labels; Profile expands an inline submenu.
  * Exactly one of the two is visible at any width. Every destination is an existing
  * route or flow; this component only links to them.
  */
 
 type Icon = ComponentType<LucideProps>;
-type SheetName = "add" | "profile";
 
 type SheetAction = {
   label: string;
@@ -45,17 +40,6 @@ type SheetAction = {
   go: () => void;
 };
 
-type NavItem =
-  | {
-      kind: "link";
-      label: string;
-      icon: Icon;
-      to: "/dashboard" | "/workout" | "/coach";
-      active: boolean;
-    }
-  | { kind: "sheet"; label: string; icon: Icon; sheet: SheetName; active: boolean };
-
-const PROFILE_PATHS = ["/community", "/achievements", "/settings", "/u/"];
 const ADD_PATHS = ["/log", "/scan"];
 
 function matches(pathname: string, prefixes: string[]) {
@@ -64,53 +48,27 @@ function matches(pathname: string, prefixes: string[]) {
   );
 }
 
-export function AppNav({ email }: { email?: string | null }) {
+export function AppNav() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const hash = useRouterState({ select: (s) => s.location.hash });
   const navigate = useNavigate();
-  const [sheet, setSheet] = useState<SheetName | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+  useKeyboardOpen();
+
+  const onProfile = matches(pathname, PROFILE_PATHS);
+  const [profileOpen, setProfileOpen] = useState(onProfile);
+  // Opening a Profile destination from anywhere keeps its submenu visible.
+  useEffect(() => {
+    if (onProfile) setProfileOpen(true);
+  }, [onProfile]);
 
   // Onboarding is a focused, full-screen wizard; keep it free of app navigation.
   if (pathname.startsWith("/onboarding")) return null;
 
-  const close = () => setSheet(null);
-
-  const items: NavItem[] = [
-    {
-      kind: "link",
-      label: "Home",
-      icon: House,
-      to: "/dashboard",
-      active: pathname === "/dashboard",
-    },
-    {
-      kind: "sheet",
-      label: "Add",
-      icon: CirclePlus,
-      sheet: "add",
-      active: sheet === "add" || matches(pathname, ADD_PATHS),
-    },
-    {
-      kind: "link",
-      label: "Workout",
-      icon: Dumbbell,
-      to: "/workout",
-      active: matches(pathname, ["/workout"]),
-    },
-    {
-      kind: "link",
-      label: "Coach",
-      icon: MessageCircle,
-      to: "/coach",
-      active: matches(pathname, ["/coach"]),
-    },
-    {
-      kind: "sheet",
-      label: "Profile",
-      icon: UserRound,
-      sheet: "profile",
-      active: sheet === "profile" || matches(pathname, PROFILE_PATHS),
-    },
-  ];
+  const homeActive = pathname === "/dashboard";
+  const addActive = addOpen || matches(pathname, ADD_PATHS);
+  const workoutActive = matches(pathname, ["/workout"]);
+  const coachActive = matches(pathname, ["/coach"]);
 
   const addActions: SheetAction[] = [
     {
@@ -133,47 +91,25 @@ export function AppNav({ email }: { email?: string | null }) {
     },
   ];
 
-  const profileActions: SheetAction[] = [
-    {
-      label: "Community",
-      description: "Feed, friends & activity",
-      icon: Users,
-      go: () => navigate({ to: "/community" }),
-    },
-    {
-      label: "Progress",
-      description: "XP, streaks & badges",
-      icon: Trophy,
-      go: () => navigate({ to: "/achievements" }),
-    },
-    {
-      label: "Settings",
-      description: "Profile, goals & account",
-      icon: Settings,
-      go: () => navigate({ to: "/settings" }),
-    },
-    {
-      label: "Your Plan",
-      description: "Goal, activity & diet",
-      icon: ClipboardList,
-      go: () => navigate({ to: "/dashboard", hash: "your-plan" }),
-    },
-    {
-      label: "Weekly Summary",
-      description: "Your last 7 days",
-      icon: BarChart3,
-      go: () => navigate({ to: "/dashboard", hash: "weekly-summary" }),
-    },
-  ];
-
   return (
     <>
-      {/* Mobile + tablet: icon-only bottom bar */}
+      {/* Mobile + tablet: icon-only bottom bar, attached to the bottom edge */}
       <nav aria-label="Primary" className="app-bottom-nav lg:hidden">
         <div className="app-bottom-nav-bar">
-          {items.map((item) => (
-            <NavEntry key={item.label} item={item} variant="bar" sheet={sheet} onOpen={setSheet} />
-          ))}
+          <BarLink to="/dashboard" label="Home" icon={House} active={homeActive} />
+          <button
+            type="button"
+            aria-label="Add"
+            aria-haspopup="dialog"
+            aria-expanded={addOpen}
+            className={cn("app-bottom-nav-item", addActive && "is-active")}
+            onClick={() => setAddOpen(true)}
+          >
+            <BarIcon icon={CirclePlus} />
+          </button>
+          <BarLink to="/workout" label="Workout" icon={Dumbbell} active={workoutActive} />
+          <BarLink to="/coach" label="Coach" icon={MessageCircle} active={coachActive} />
+          <BarLink to="/profile" label="Profile" icon={UserRound} active={onProfile} />
         </div>
       </nav>
 
@@ -186,87 +122,127 @@ export function AppNav({ email }: { email?: string | null }) {
           <span className="text-[1.05rem] font-semibold tracking-tight">NutriAI</span>
         </div>
         <div className="mt-6 flex flex-col gap-1">
-          {items.map((item) => (
-            <NavEntry
-              key={item.label}
-              item={item}
-              variant="sidebar"
-              sheet={sheet}
-              onOpen={setSheet}
+          <SideLink to="/dashboard" label="Home" icon={House} active={homeActive} />
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded={addOpen}
+            className={cn("app-sidebar-item", addActive && "is-active")}
+            onClick={() => setAddOpen(true)}
+          >
+            <CirclePlus className="h-5 w-5 shrink-0" strokeWidth={1.9} aria-hidden="true" />
+            <span>Add</span>
+          </button>
+          <SideLink to="/workout" label="Workout" icon={Dumbbell} active={workoutActive} />
+          <SideLink to="/coach" label="Coach" icon={MessageCircle} active={coachActive} />
+
+          <button
+            type="button"
+            aria-expanded={profileOpen}
+            aria-controls="app-sidebar-profile-menu"
+            className={cn("app-sidebar-item", onProfile && "is-active")}
+            onClick={() => setProfileOpen((v) => !v)}
+          >
+            <UserRound className="h-5 w-5 shrink-0" strokeWidth={1.9} aria-hidden="true" />
+            <span className="flex-1">Profile</span>
+            <ChevronRight
+              className={cn("app-sidebar-chevron h-4 w-4 shrink-0", profileOpen && "is-open")}
+              aria-hidden="true"
             />
-          ))}
+          </button>
+          <div
+            id="app-sidebar-profile-menu"
+            className={cn("app-sidebar-submenu", profileOpen && "is-open")}
+            inert={!profileOpen}
+          >
+            <ul className="app-sidebar-submenu-inner">
+              {PROFILE_LINKS.map((item) => {
+                const active = isProfileLinkActive(item, pathname, hash);
+                const ItemIcon = item.icon;
+                return (
+                  <li key={item.label}>
+                    <Link
+                      to={item.to}
+                      hash={item.hash}
+                      activeOptions={{ includeHash: true }}
+                      aria-current={active ? "page" : undefined}
+                      className={cn("app-sidebar-subitem", active && "is-active")}
+                    >
+                      <ItemIcon className="h-4 w-4 shrink-0" strokeWidth={1.9} aria-hidden />
+                      <span>{item.label}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         </div>
       </nav>
 
       <ActionSheet
-        open={sheet === "add"}
-        onClose={close}
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
         title="Add"
         description="Log a meal, water or scan food."
         actions={addActions}
-      />
-      <ActionSheet
-        open={sheet === "profile"}
-        onClose={close}
-        title="Profile"
-        description={email ?? "Your account"}
-        actions={profileActions}
       />
     </>
   );
 }
 
-function NavEntry({
-  item,
-  variant,
-  sheet,
-  onOpen,
-}: {
-  item: NavItem;
-  variant: "bar" | "sidebar";
-  sheet: SheetName | null;
-  onOpen: (s: SheetName) => void;
-}) {
-  const className = cn(
-    variant === "bar" ? "app-bottom-nav-item" : "app-sidebar-item",
-    item.active && "is-active",
-  );
-  const IconCmp = item.icon;
-  const content =
-    variant === "bar" ? (
-      <span className="app-bottom-nav-icon">
-        <IconCmp className="h-[22px] w-[22px]" strokeWidth={1.9} aria-hidden="true" />
-      </span>
-    ) : (
-      <>
-        <IconCmp className="h-5 w-5 shrink-0" strokeWidth={1.9} aria-hidden="true" />
-        <span>{item.label}</span>
-      </>
-    );
+type TabPath = "/dashboard" | "/workout" | "/coach" | "/profile";
 
-  if (item.kind === "link") {
-    return (
-      <Link
-        to={item.to}
-        aria-label={variant === "bar" ? item.label : undefined}
-        aria-current={item.active ? "page" : undefined}
-        className={className}
-      >
-        {content}
-      </Link>
-    );
-  }
+function BarLink({
+  to,
+  label,
+  icon,
+  active,
+}: {
+  to: TabPath;
+  label: string;
+  icon: Icon;
+  active: boolean;
+}) {
   return (
-    <button
-      type="button"
-      aria-label={variant === "bar" ? item.label : undefined}
-      aria-haspopup="dialog"
-      aria-expanded={sheet === item.sheet}
-      className={className}
-      onClick={() => onOpen(item.sheet)}
+    <Link
+      to={to}
+      aria-label={label}
+      aria-current={active ? "page" : undefined}
+      className={cn("app-bottom-nav-item", active && "is-active")}
     >
-      {content}
-    </button>
+      <BarIcon icon={icon} />
+    </Link>
+  );
+}
+
+function BarIcon({ icon: IconCmp }: { icon: Icon }) {
+  return (
+    <span className="app-bottom-nav-icon">
+      <IconCmp className="h-[22px] w-[22px]" strokeWidth={1.9} aria-hidden="true" />
+    </span>
+  );
+}
+
+function SideLink({
+  to,
+  label,
+  icon: IconCmp,
+  active,
+}: {
+  to: TabPath;
+  label: string;
+  icon: Icon;
+  active: boolean;
+}) {
+  return (
+    <Link
+      to={to}
+      aria-current={active ? "page" : undefined}
+      className={cn("app-sidebar-item", active && "is-active")}
+    >
+      <IconCmp className="h-5 w-5 shrink-0" strokeWidth={1.9} aria-hidden="true" />
+      <span>{label}</span>
+    </Link>
   );
 }
 
@@ -320,4 +296,40 @@ function ActionSheet({
       </SheetContent>
     </Sheet>
   );
+}
+
+/**
+ * Flags `<html data-keyboard="open">` while the on-screen keyboard is up, so the bottom
+ * bar can step aside. Uses Capacitor's Keyboard plugin events in the Android app
+ * (resize: "body" keeps the visual viewport unchanged there) and the visual viewport
+ * in mobile browsers. Presentation only.
+ */
+function useKeyboardOpen() {
+  useEffect(() => {
+    const root = document.documentElement;
+    const vv = window.visualViewport;
+    let nativeOpen = false;
+    const apply = () => {
+      const vvOpen = vv ? window.innerHeight - vv.height > 150 : false;
+      if (nativeOpen || vvOpen) root.dataset.keyboard = "open";
+      else delete root.dataset.keyboard;
+    };
+    const onShow = () => {
+      nativeOpen = true;
+      apply();
+    };
+    const onHide = () => {
+      nativeOpen = false;
+      apply();
+    };
+    window.addEventListener("keyboardWillShow", onShow);
+    window.addEventListener("keyboardWillHide", onHide);
+    vv?.addEventListener("resize", apply);
+    return () => {
+      window.removeEventListener("keyboardWillShow", onShow);
+      window.removeEventListener("keyboardWillHide", onHide);
+      vv?.removeEventListener("resize", apply);
+      delete root.dataset.keyboard;
+    };
+  }, []);
 }
