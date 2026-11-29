@@ -80,8 +80,10 @@ function WorkoutPage() {
             size="sm"
             className="rounded-full"
             onClick={() => navigate({ to: "/dashboard" })}
+            aria-label="Back"
           >
-            <ArrowLeft className="mr-2 h-4 w-4" /> Back
+            <ArrowLeft className="h-4 w-4 sm:mr-2" />
+            <span className="hidden sm:inline">Back</span>
           </Button>
           <div className="flex items-center gap-2 text-foreground">
             <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-primary-foreground">
@@ -445,7 +447,8 @@ function PlanCard({
   return (
     <Card className="rounded-3xl border-border/60 shadow-soft">
       <CardHeader className="pb-3">
-        <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+        {/* Mobile: actions sit in their own row above the plan details; sm+: beside them. */}
+        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <CardTitle className="font-display text-lg">{plan.name}</CardTitle>
@@ -465,7 +468,7 @@ function PlanCard({
               {plan.difficulty} · {plan.days_per_week}×/week · {plan.duration_weeks} weeks
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="order-first flex items-center justify-between gap-2 sm:order-none sm:justify-end">
             {!isActive && (
               <Button size="sm" variant="outline" className="rounded-full" onClick={onActivate}>
                 <Check className="mr-1 h-4 w-4" /> Set active
@@ -474,7 +477,7 @@ function PlanCard({
             <Button
               size="sm"
               variant="ghost"
-              className="rounded-full text-destructive hover:text-destructive"
+              className="ml-auto rounded-full text-destructive hover:text-destructive"
               onClick={onDelete}
               aria-label="Delete plan"
             >

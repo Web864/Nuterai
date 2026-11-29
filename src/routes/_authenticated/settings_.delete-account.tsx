@@ -77,9 +77,9 @@ function DeleteAccountPage() {
     <div className="min-h-dvh bg-background safe-top">
       <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
         <Button asChild variant="ghost" size="sm" className="mb-4 rounded-full">
-          <Link to="/settings">
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to settings
+          <Link to="/settings" aria-label="Back to settings">
+            <ArrowLeft className="h-4 w-4 sm:mr-2" />
+            <span className="hidden sm:inline">Back to settings</span>
           </Link>
         </Button>
 

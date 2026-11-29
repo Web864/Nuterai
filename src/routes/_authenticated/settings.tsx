@@ -38,9 +38,9 @@ function SettingsPage() {
     <div className="min-h-dvh bg-background safe-top">
       <div className="mx-auto max-w-3xl min-w-0 px-3 py-6 sm:px-6 sm:py-8">
         <Button asChild variant="ghost" size="sm" className="mb-4 rounded-full">
-          <Link to="/dashboard">
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back
+          <Link to="/dashboard" aria-label="Back">
+            <ArrowLeft className="h-4 w-4 sm:mr-2" />
+            <span className="hidden sm:inline">Back</span>
           </Link>
         </Button>
         <h1 className="font-display text-4xl">Your account</h1>
