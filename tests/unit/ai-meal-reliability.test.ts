@@ -124,6 +124,22 @@ describe("analyzeMealWithProviders", () => {
     expect(requestMock).toHaveBeenCalledTimes(2);
   });
 
+  it.each([404, 429, 503])("moves to a different model after HTTP %i", async (status) => {
+    requestMock.mockResolvedValueOnce(response({ error: { code: status } }, status));
+    requestMock.mockResolvedValueOnce(geminiSuccess());
+
+    await expect(analyze()).resolves.toMatchObject({ model: "gemini-3.1-flash-lite" });
+    expect(requestMock.mock.calls[0][0]).toContain("gemini-3.5-flash-lite");
+    expect(requestMock.mock.calls[1][0]).toContain("gemini-3.1-flash-lite");
+  });
+
+  it("moves to a different model after a malformed answer", async () => {
+    requestMock.mockResolvedValueOnce(response({ candidates: [] }));
+    requestMock.mockResolvedValueOnce(geminiSuccess());
+
+    await expect(analyze()).resolves.toMatchObject({ model: "gemini-3.1-flash-lite" });
+  });
+
   it("does not retry a non-retryable Gemini 4xx response", async () => {
     requestMock.mockResolvedValue(response({ error: { code: 400 } }, 400));
 
