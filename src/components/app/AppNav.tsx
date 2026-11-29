@@ -154,7 +154,7 @@ export function AppNav() {
           </span>
           <span className="text-[1.05rem] font-semibold tracking-tight">NutriAI</span>
         </div>
-        <div className="mt-6 flex flex-col gap-1">
+        <div className="app-sidebar-scroll mt-6 flex flex-col gap-1">
           <SideLink to="/dashboard" label="Home" icon={House} active={homeActive} />
           <button
             type="button"
