@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Route as AuthedRoute } from "./route";
 import { profileQueryOptions, goalsQueryOptions } from "@/features/goals/queries";
+import { weightHistoryQueryOptions } from "@/features/logging/queries";
 import {
   publicProfileByIdQueryOptions,
   useUpdatePublicProfile,
@@ -33,6 +34,9 @@ function SettingsPage() {
   const { userId } = AuthedRoute.useRouteContext();
   const profile = useQuery(profileQueryOptions(userId));
   const goals = useQuery(goalsQueryOptions(userId));
+  const weightHistory = useQuery(weightHistoryQueryOptions(userId));
+  // Most recent logged weight wins over the onboarding weight.
+  const currentWeightKg = weightHistory.data?.[0]?.weight_kg ?? goals.data?.current_weight_kg;
 
   return (
     <div className="min-h-dvh bg-background safe-top">
@@ -94,7 +98,7 @@ function SettingsPage() {
             <CardContent className="grid gap-3 sm:grid-cols-2">
               <Field
                 label="Current weight"
-                value={goals.data?.current_weight_kg ? `${goals.data.current_weight_kg} kg` : "—"}
+                value={currentWeightKg ? `${currentWeightKg} kg` : "—"}
               />
               <Field
                 label="Target weight"

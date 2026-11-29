@@ -686,6 +686,9 @@ function ProductCard({
         source: "barcode",
         description: product.ingredients,
         logged_date: todayISO(),
+        // Values above are already the final logged quantity; mark them so the
+        // log/dashboard totals do not multiply by serving_qty a second time.
+        ai_raw: { nutrition_contract: "logged_quantity_v1" },
       };
       const { error } = await supabase.from("meal_entries").insert(row);
       if (error) throw error;

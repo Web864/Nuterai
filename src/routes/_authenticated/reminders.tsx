@@ -427,7 +427,8 @@ function HydrationCard({
         </div>
         <p className="mt-4 font-medium">Hydration plan</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          Distribute {waterTarget} ml between {wakeTime} and {sleepTime}; quiet hours still apply.
+          Distribute {waterTarget} ml between {wakeTime.slice(0, 5)} and {sleepTime.slice(0, 5)};
+          quiet hours still apply.
         </p>
         <div className="mt-4 flex flex-wrap items-end gap-2">
           <div>
