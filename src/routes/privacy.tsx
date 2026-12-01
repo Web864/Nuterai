@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Leaf } from "lucide-react";
+import { PageGlyph } from "@/components/site/PageVisuals";
+import { PublicLayout } from "@/components/site/PublicLayout";
 import { canonicalUrl } from "@/lib/site";
 import { MIN_AGE } from "@/lib/legal";
 
@@ -19,12 +20,14 @@ export const Route = createFileRoute("/privacy")({
 
 function PrivacyPage() {
   return (
-    <div className="min-h-dvh bg-background">
+    <PublicLayout>
       <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-        <Link to="/" className="mb-8 inline-flex items-center gap-2 text-sm text-muted-foreground">
-          <Leaf className="h-4 w-4 text-primary" /> NutriAI
-        </Link>
-        <h1 className="font-display text-4xl">Privacy Policy</h1>
+        <div className="pv-rise flex items-center justify-between gap-6">
+          <h1 className="font-display text-4xl">Privacy Policy</h1>
+          <div className="hidden scale-50 sm:block">
+            <PageGlyph kind="legal" />
+          </div>
+        </div>
         <p className="mt-2 text-sm text-muted-foreground">Last updated: November 26, 2026</p>
 
         <div className="mt-10 space-y-6 text-muted-foreground">
@@ -129,6 +132,6 @@ function PrivacyPage() {
           </section>
         </div>
       </div>
-    </div>
+    </PublicLayout>
   );
 }

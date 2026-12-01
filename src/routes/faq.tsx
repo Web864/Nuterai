@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PageGlyph } from "@/components/site/PageVisuals";
 import { FaqList, PageIntro, PublicLayout } from "@/components/site/PublicLayout";
 import { FEATURES, GENERAL_FAQS } from "@/content/marketing";
 import { breadcrumbSchema, faqPageSchema, pageHead } from "@/lib/seo";
@@ -33,6 +34,7 @@ function FaqPage() {
         title="Frequently asked questions about NutriAI"
         summary="Quick answers about what NutriAI does, what it costs, how accurate the AI estimates are and how your data is handled. Can't find your question? Email support@nutriai.app."
         crumbs={crumbs}
+        visual={<PageGlyph kind="faq" />}
       />
       <section className="landing-section border-b border-border/60">
         <div className="mx-auto max-w-3xl px-5 sm:px-8">

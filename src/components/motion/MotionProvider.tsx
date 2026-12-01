@@ -5,6 +5,7 @@ const TARGETS = [
   "main > header",
   "main > section",
   "main [data-slot='card']",
+  "main ol > li",
   "main form",
   "main [role='dialog']",
 ].join(",");

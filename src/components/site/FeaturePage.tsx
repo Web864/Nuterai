@@ -9,6 +9,7 @@ import {
   softwareApplicationSchema,
   type Crumb,
 } from "@/lib/seo";
+import { FeatureVisual } from "./PageVisuals";
 import { FaqList, PageIntro, PublicLayout } from "./PublicLayout";
 
 function crumbsFor(feature: FeatureContent): Crumb[] {
@@ -42,6 +43,7 @@ export function FeaturePage({ feature }: { feature: FeatureContent }) {
         title={feature.h1}
         summary={feature.summary}
         crumbs={crumbsFor(feature)}
+        visual={<FeatureVisual slug={feature.slug} />}
       />
 
       <section className="landing-section border-b border-border/60">
@@ -54,7 +56,7 @@ export function FeaturePage({ feature }: { feature: FeatureContent }) {
               </div>
             ))}
           </div>
-          <aside className="h-fit rounded-[2rem] border border-border/70 bg-card/70 p-7">
+          <aside className="pv-lift h-fit rounded-[2rem] border border-border/70 bg-card/70 p-7">
             <h2 className="font-display text-xl">What you get</h2>
             <ul className="mt-5 space-y-3 text-sm">
               {feature.bullets.map((bullet) => (
@@ -93,7 +95,7 @@ export function FeaturePage({ feature }: { feature: FeatureContent }) {
               <li key={f.slug}>
                 <Link
                   to={f.path}
-                  className="premium-card-hover block h-full rounded-2xl border border-border/70 bg-card/60 p-5"
+                  className="premium-card-hover pv-lift block h-full rounded-2xl border border-border/70 bg-card/60 p-5"
                 >
                   <span className="font-semibold text-foreground">{f.navLabel}</span>
                   <span className="mt-1 block text-sm text-muted-foreground">{f.eyebrow}</span>

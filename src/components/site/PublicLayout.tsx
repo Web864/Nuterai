@@ -2,6 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Crumb, Faq } from "@/lib/seo";
+import { PageAurora } from "./PageVisuals";
+import { PublicCursor } from "./PublicCursor";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 
@@ -20,6 +22,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
         {children}
       </main>
       <SiteFooter />
+      <PublicCursor />
     </div>
   );
 }
@@ -91,23 +94,32 @@ export function PageIntro({
   title,
   summary,
   crumbs,
+  visual,
 }: {
   eyebrow: string;
   title: ReactNode;
   summary: string;
   crumbs?: Crumb[];
+  /** Decorative animated graphic shown beside the heading on large screens. */
+  visual?: ReactNode;
 }) {
   return (
-    <section className="border-b border-border/60">
-      <div className="mx-auto max-w-4xl px-5 py-12 sm:px-8 sm:py-16">
-        {crumbs && <Breadcrumbs crumbs={crumbs} />}
-        <p className="mt-8 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-          {eyebrow}
-        </p>
-        <h1 className="mt-3 text-balance font-display text-4xl leading-tight sm:text-5xl">
-          {title}
-        </h1>
-        <p className="mt-6 max-w-3xl text-lg leading-8 text-muted-foreground">{summary}</p>
+    <section className="pv-intro border-b border-border/60">
+      <PageAurora />
+      <div className={`mx-auto px-5 py-12 sm:px-8 sm:py-16 ${visual ? "max-w-6xl" : "max-w-4xl"}`}>
+        <div className={`pv-intro-grid ${visual ? "has-visual" : ""}`}>
+          <div className="pv-rise">
+            <div>{crumbs && <Breadcrumbs crumbs={crumbs} />}</div>
+            <p className="mt-8 text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+              {eyebrow}
+            </p>
+            <h1 className="mt-3 text-balance font-display text-4xl leading-tight sm:text-5xl">
+              {title}
+            </h1>
+            <p className="mt-6 max-w-3xl text-lg leading-8 text-muted-foreground">{summary}</p>
+          </div>
+          {visual}
+        </div>
       </div>
     </section>
   );

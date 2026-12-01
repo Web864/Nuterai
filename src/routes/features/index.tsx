@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
+import { FeaturesOrbit } from "@/components/site/PageVisuals";
 import { FaqList, PageIntro, PublicLayout } from "@/components/site/PublicLayout";
 import { FEATURES, GENERAL_FAQS } from "@/content/marketing";
 import { breadcrumbSchema, faqPageSchema, pageHead, softwareApplicationSchema } from "@/lib/seo";
@@ -45,13 +46,14 @@ function FeaturesPage() {
         title="Everything you need to eat well and stay active, in one AI app"
         summary="NutriAI brings meal planning, calorie and macro tracking, an AI coach and workout planning together, so each part knows about the others. Start free and use as much or as little as you like."
         crumbs={crumbs}
+        visual={<FeaturesOrbit />}
       />
       <section className="landing-section border-b border-border/60">
         <div className="mx-auto grid max-w-6xl gap-5 px-5 sm:px-8 md:grid-cols-2">
           {FEATURES.map((feature) => (
             <article
               key={feature.slug}
-              className="premium-card-hover flex flex-col rounded-[2rem] border border-border/70 bg-card/70 p-7"
+              className="premium-card-hover pv-lift flex flex-col rounded-[2rem] border border-border/70 bg-card/70 p-7"
             >
               <p className="text-xs font-semibold uppercase tracking-wider text-primary">
                 {feature.eyebrow}
