@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PhoneMockup, type PhoneMockupScreen } from "@/components/landing/PhoneMockup";
+import { StepsTrack } from "@/components/site/PageVisuals";
 import { PageIntro, PublicLayout } from "@/components/site/PublicLayout";
 import { HOW_IT_WORKS_STEPS } from "@/content/marketing";
 import { breadcrumbSchema, howToSchema, pageHead } from "@/lib/seo";
@@ -40,9 +41,14 @@ function HowItWorksPage() {
         title="From two minutes of questions to a plan that adapts with you"
         summary="NutriAI works in five steps: tell it about yourself, get personal calorie and macro targets with an AI meal plan, log food by photo, barcode or text, train with an AI workout plan, and adjust as your life changes."
         crumbs={crumbs}
+        visual={<StepsTrack />}
       />
       <section className="landing-section border-b border-border/60">
-        <ol className="mx-auto max-w-5xl space-y-14 px-5 sm:px-8">
+        <ol className="relative mx-auto max-w-5xl space-y-14 px-5 sm:px-8">
+          <span
+            aria-hidden="true"
+            className="hiw-line absolute bottom-0 left-2 top-0 hidden w-px bg-primary/40 lg:block"
+          />
           {HOW_IT_WORKS_STEPS.map((step, index) => {
             const screen = SCREENS[index];
             return (

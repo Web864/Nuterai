@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PageGlyph } from "@/components/site/PageVisuals";
 import { PageIntro, PublicLayout } from "@/components/site/PublicLayout";
 import { breadcrumbSchema, pageHead } from "@/lib/seo";
 import { canonicalUrl } from "@/lib/site";
@@ -37,6 +38,7 @@ function AboutPage() {
         title="Smarter health, made personal."
         summary="NutriAI is an AI nutrition and fitness app that starts with you: your body, your goals, your culture and your schedule. It was built by Rabia Naz to make personal coaching affordable for everyone."
         crumbs={crumbs}
+        visual={<PageGlyph kind="about" />}
       />
       <div className="mx-auto max-w-4xl px-5 py-14 sm:px-8">
         <div className="max-w-3xl text-foreground">

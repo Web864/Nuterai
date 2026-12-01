@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Leaf } from "lucide-react";
+import { PageGlyph } from "@/components/site/PageVisuals";
+import { PublicLayout } from "@/components/site/PublicLayout";
 import { Button } from "@/components/ui/button";
 import { canonicalUrl } from "@/lib/site";
 
@@ -19,12 +20,14 @@ export const Route = createFileRoute("/delete-account")({
 
 function DeleteAccountInfoPage() {
   return (
-    <div className="min-h-dvh bg-background">
+    <PublicLayout>
       <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
-        <Link to="/" className="mb-8 inline-flex items-center gap-2 text-sm text-muted-foreground">
-          <Leaf className="h-4 w-4 text-primary" /> NutriAI
-        </Link>
-        <h1 className="font-display text-4xl">Delete your account</h1>
+        <div className="pv-rise flex items-center justify-between gap-6">
+          <h1 className="font-display text-4xl">Delete your account</h1>
+          <div className="hidden scale-50 sm:block">
+            <PageGlyph kind="legal" />
+          </div>
+        </div>
         <p className="mt-3 text-muted-foreground">
           NutriAI's Android app and website are the same product — there's nothing to delete
           separately from an app store. This page explains exactly what happens.
@@ -74,6 +77,6 @@ function DeleteAccountInfoPage() {
           </section>
         </div>
       </div>
-    </div>
+    </PublicLayout>
   );
 }

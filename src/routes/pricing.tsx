@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { PLANS } from "@/lib/billing/plans";
+import { PageAurora } from "@/components/site/PageVisuals";
 import { Check } from "lucide-react";
 import { Breadcrumbs, FaqList, PublicLayout } from "@/components/site/PublicLayout";
 import { breadcrumbSchema, faqPageSchema, pageHead, softwareApplicationSchema } from "@/lib/seo";
@@ -60,55 +61,60 @@ export const Route = createFileRoute("/pricing")({
 function PricingPage() {
   return (
     <PublicLayout>
-      <div className="mx-auto max-w-6xl px-5 py-12 sm:px-8 sm:py-16">
-        <div className="mb-10">
-          <Breadcrumbs crumbs={crumbs} />
-        </div>
-        <div className="text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Pricing</p>
-          <h1 className="mt-3 text-balance font-display text-5xl sm:text-6xl">
-            Simple, honest pricing.
-          </h1>
-          <p className="mx-auto mt-4 max-w-xl text-muted-foreground">
-            Start free with everything you need. Pro, coming soon, raises your daily AI limits for
-            coaching, photo scans and workout plans.
-          </p>
-        </div>
-
-        <div className="mx-auto mt-14 grid max-w-4xl gap-5 md:grid-cols-2">
-          <Plan
-            name={PLANS.free.name}
-            price="$0"
-            tagline={PLANS.free.tagline}
-            features={PLANS.free.features}
-            cta={
-              <Link to="/auth" search={{ mode: "signup" }}>
-                Start free
-              </Link>
-            }
-          />
-          <Plan
-            highlight
-            name={PLANS.pro.name}
-            price={`$${pro.priceUsdMonthly}`}
-            tagline={`per month, or $${pro.priceUsdAnnual} a year ($${proMonthlyFromAnnual}/mo, save ${annualSavingPct}%)`}
-            features={pro.features}
-            cta={<span>Not yet available</span>}
-          />
-        </div>
-
-        <p className="mt-8 text-center text-sm text-muted-foreground">
-          Pro isn&apos;t on sale yet. Checkout opens once payments are live. Everything listed under
-          Free is available today. Prices are in US dollars; local prices may apply in some
-          countries.
-        </p>
-
-        <section className="mx-auto mt-16 max-w-3xl">
-          <h2 className="font-display text-3xl">Pricing questions</h2>
-          <div className="mt-6">
-            <FaqList faqs={PRICING_FAQS} />
+      <div className="pv-intro">
+        <PageAurora />
+        <div className="mx-auto max-w-6xl px-5 py-12 sm:px-8 sm:py-16">
+          <div className="mb-10">
+            <Breadcrumbs crumbs={crumbs} />
           </div>
-        </section>
+          <div className="pv-rise text-center">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+              Pricing
+            </p>
+            <h1 className="mt-3 text-balance font-display text-5xl sm:text-6xl">
+              Simple, honest pricing.
+            </h1>
+            <p className="mx-auto mt-4 max-w-xl text-muted-foreground">
+              Start free with everything you need. Pro, coming soon, raises your daily AI limits for
+              coaching, photo scans and workout plans.
+            </p>
+          </div>
+
+          <div className="mx-auto mt-14 grid max-w-4xl gap-5 md:grid-cols-2">
+            <Plan
+              name={PLANS.free.name}
+              price="$0"
+              tagline={PLANS.free.tagline}
+              features={PLANS.free.features}
+              cta={
+                <Link to="/auth" search={{ mode: "signup" }}>
+                  Start free
+                </Link>
+              }
+            />
+            <Plan
+              highlight
+              name={PLANS.pro.name}
+              price={`$${pro.priceUsdMonthly}`}
+              tagline={`per month, or $${pro.priceUsdAnnual} a year ($${proMonthlyFromAnnual}/mo, save ${annualSavingPct}%)`}
+              features={pro.features}
+              cta={<span>Not yet available</span>}
+            />
+          </div>
+
+          <p className="mt-8 text-center text-sm text-muted-foreground">
+            Pro isn&apos;t on sale yet. Checkout opens once payments are live. Everything listed
+            under Free is available today. Prices are in US dollars; local prices may apply in some
+            countries.
+          </p>
+
+          <section className="mx-auto mt-16 max-w-3xl">
+            <h2 className="font-display text-3xl">Pricing questions</h2>
+            <div className="mt-6">
+              <FaqList faqs={PRICING_FAQS} />
+            </div>
+          </section>
+        </div>
       </div>
     </PublicLayout>
   );
@@ -133,8 +139,8 @@ function Plan({
     <div
       className={
         highlight
-          ? "rounded-[2rem] border border-primary/35 bg-gradient-hero p-7 text-foreground shadow-hero sm:p-8"
-          : "premium-card-hover rounded-[2rem] border border-border/70 bg-card/90 p-7 shadow-soft sm:p-8"
+          ? "pv-lift rounded-[2rem] border border-primary/35 bg-gradient-hero p-7 text-foreground shadow-hero sm:p-8"
+          : "premium-card-hover pv-lift rounded-[2rem] border border-border/70 bg-card/90 p-7 shadow-soft sm:p-8"
       }
     >
       <p
