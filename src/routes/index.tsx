@@ -1,11 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { HeroDemo } from "@/components/landing/HeroDemo";
 import { PhoneMockup, type PhoneMockupScreen } from "@/components/landing/PhoneMockup";
 import { useSession } from "@/features/auth/use-session";
 import heroImage from "@/assets/hero-food.jpg";
 import {
-  Activity,
   ArrowRight,
   BarChart3,
   Brain,
@@ -147,55 +147,7 @@ function LandingPage() {
               </div>
             </div>
 
-            <div className="landing-preview relative mx-auto w-full max-w-2xl lg:max-w-none">
-              <div className="absolute -inset-8 -z-10 rounded-[3rem] bg-primary/20 blur-3xl" />
-              <div className="landing-preview-frame relative overflow-hidden border border-white/15 shadow-hero">
-                <img
-                  src={heroImage}
-                  alt="A wholesome salmon grain bowl with fresh greens, tomatoes, avocado, and seeds"
-                  width={1600}
-                  height={1200}
-                  fetchPriority="high"
-                  decoding="async"
-                  className="landing-preview-image w-full object-cover"
-                />
-                <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-background/75 to-transparent" />
-              </div>
-              <div className="landing-overlay landing-analysis premium-glass absolute rounded-2xl">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-                    <Activity className="h-4 w-4" />
-                  </span>
-                  <div>
-                    <p className="text-sm font-semibold">Example analysis</p>
-                    <p className="text-xs text-muted-foreground">Balanced meal</p>
-                  </div>
-                </div>
-                <div className="mt-4 space-y-2 text-xs">
-                  <Metric label="Protein" value="32g" tone="bg-[var(--nutrient-protein)]" />
-                  <Metric label="Carbs" value="48g" tone="bg-[var(--nutrient-carbs)]" />
-                  <Metric label="Fats" value="18g" tone="bg-[var(--nutrient-fat)]" />
-                </div>
-              </div>
-              <div className="landing-overlay landing-calories premium-glass absolute flex items-center gap-3 rounded-2xl">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-                  <Leaf className="h-4 w-4" />
-                </span>
-                <div>
-                  <p className="text-lg font-semibold leading-none">520 kcal</p>
-                  <p className="mt-1 text-xs text-muted-foreground">Balanced meal</p>
-                </div>
-              </div>
-              <div className="landing-overlay landing-message premium-glass absolute rounded-2xl">
-                <div className="flex items-start gap-2">
-                  <Leaf className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                  <p className="text-xs leading-5 text-foreground">
-                    Smarter food choices for a healthier you.
-                  </p>
-                </div>
-              </div>
-              <p className="landing-example-label">Illustrative meal. Example estimates.</p>
-            </div>
+            <HeroDemo />
           </div>
         </section>
 
@@ -386,18 +338,6 @@ function TrustPoint({
         <span className="block font-semibold text-foreground">{label}</span>
         {detail}
       </p>
-    </div>
-  );
-}
-
-function Metric({ label, value, tone }: { label: string; value: string; tone: string }) {
-  return (
-    <div className="flex items-center justify-between gap-5">
-      <span className="flex items-center gap-2 text-muted-foreground">
-        <i className={`h-2 w-2 rounded-full ${tone}`} />
-        {label}
-      </span>
-      <span className="font-semibold text-foreground">{value}</span>
     </div>
   );
 }
